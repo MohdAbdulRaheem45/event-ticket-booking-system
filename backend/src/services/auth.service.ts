@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/env';
 import { AppError } from '../errors/AppError';
 import type { UserRepository } from '../repositories/user.repository';
 import type { PublicUser, UserRecord, UserRole } from '../types/models';
+import { validateLoginInput, validateRegisterInput } from '../utils/auth.validators';
 
 export interface RegisterInput {
   name: string;
@@ -33,7 +34,6 @@ export interface AuthResult {
 type AuthConfig = Pick<AppConfig, 'jwtSecret' | 'jwtExpiresInSeconds' | 'adminInviteCode'>;
 
 const BCRYPT_SALT_ROUNDS = 10;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class AuthService {
   private readonly userRepo: UserRepository;
@@ -45,32 +45,11 @@ export class AuthService {
   }
 
   public async register(input: RegisterInput): Promise<AuthResult> {
-    if (!input || typeof input.name !== 'string' || input.name.trim().length === 0) {
-      throw new AppError('Name is required', 400, 'VALIDATION_ERROR');
-    }
-    if (typeof input.email !== 'string' || !EMAIL_REGEX.test(input.email.trim())) {
-      throw new AppError('A valid email address is required', 400, 'VALIDATION_ERROR');
-    }
-    if (typeof input.password !== 'string' || input.password.length < 6) {
-      throw new AppError('Password must be at least 6 characters long', 400, 'VALIDATION_ERROR');
-    }
+    const { name, email, password, adminInviteCode } = validateRegisterInput(input);
+    const role = this.resolveRegistrationRole(adminInviteCode);
 
-    let role: UserRole = 'user';
-    if (input.adminInviteCode !== undefined) {
-      const configuredCode = this.config.adminInviteCode;
-      if (!configuredCode || input.adminInviteCode !== configuredCode) {
-        throw new AppError('Invalid admin invite code', 403, 'INVALID_ADMIN_CODE');
-      }
-      role = 'admin';
-    }
-
-    const passwordHash = await bcrypt.hash(input.password, BCRYPT_SALT_ROUNDS);
-    const created = this.userRepo.create({
-      name: input.name,
-      email: input.email,
-      passwordHash,
-      role
-    });
+    const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+    const created = this.userRepo.create({ name, email, passwordHash, role });
 
     const user = this.toPublicUser(created);
     return {
@@ -80,19 +59,14 @@ export class AuthService {
   }
 
   public async login(input: LoginInput): Promise<AuthResult> {
-    if (!input || typeof input.email !== 'string' || !EMAIL_REGEX.test(input.email.trim())) {
-      throw new AppError('A valid email address is required', 400, 'VALIDATION_ERROR');
-    }
-    if (typeof input.password !== 'string' || input.password.length === 0) {
-      throw new AppError('Password is required', 400, 'VALIDATION_ERROR');
-    }
+    const { email, password } = validateLoginInput(input);
 
-    const existing = this.userRepo.findByEmail(input.email);
+    const existing = this.userRepo.findByEmail(email);
     if (!existing) {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
 
-    const passwordMatches = await bcrypt.compare(input.password, existing.passwordHash);
+    const passwordMatches = await bcrypt.compare(password, existing.passwordHash);
     if (!passwordMatches) {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
@@ -141,6 +115,17 @@ export class AuthService {
       throw new AppError('User not found', 404, 'USER_NOT_FOUND');
     }
     return this.toPublicUser(record);
+  }
+
+  private resolveRegistrationRole(adminInviteCode: string | undefined): UserRole {
+    if (adminInviteCode === undefined) {
+      return 'user';
+    }
+    const configuredCode = this.config.adminInviteCode;
+    if (!configuredCode || adminInviteCode !== configuredCode) {
+      throw new AppError('Invalid admin invite code', 403, 'INVALID_ADMIN_CODE');
+    }
+    return 'admin';
   }
 
   private signToken(user: PublicUser): string {
