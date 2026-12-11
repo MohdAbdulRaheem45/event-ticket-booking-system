@@ -1,0 +1,77 @@
+name: StagePass CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Test, Coverage & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run unit & integration tests with coverage
+        run: npm run test:coverage
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify idempotent database seeding
+        run: |
+          DB_PATH=/tmp/ci-stagepass-seed.sqlite npm run seed
+          SECOND_OUT=$(DB_PATH=/tmp/ci-stagepass-seed.sqlite npm run seed)
+          echo "$SECOND_OUT"
+          echo "$SECOND_OUT" | grep -q "usersCreated: 0"
+          echo "$SECOND_OUT" | grep -q "eventsCreated: 0"
+          echo "$SECOND_OUT" | grep -q "bookingsCreated: 0"
+
+  frontend:
+    name: Frontend Test, Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest + React Testing Library tests
+        run: npm test
+
+      - name: Build Vite production bundle
+        run: npm run build
