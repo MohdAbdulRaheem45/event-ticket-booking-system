@@ -53,3 +53,34 @@ export interface EventSearchFilters {
   maxPrice?: number;
   includePast?: boolean;
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface BookingEventSummary {
+  id: number;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+}
+
+export interface BookingRecord {
+  id: number;
+  userId: number;
+  eventId: number;
+  tickets: number;
+  totalPrice: number;
+  bookedAt: string;
+  status: BookingStatus;
+}
+
+export type BookingWithEvent = BookingRecord & {
+  event: BookingEventSummary;
+};
+
+export interface BookingActionResult {
+  booking: BookingWithEvent;
+  seatsAvailable: number;
+}

@@ -25,5 +25,18 @@ export function runMigrations(db: Database.Database): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_events_date_time ON events (date_time);
+
+    CREATE TABLE IF NOT EXISTS bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      tickets INTEGER NOT NULL CHECK (tickets >= 1),
+      total_price REAL NOT NULL CHECK (total_price >= 0),
+      booked_at TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('confirmed', 'cancelled')) DEFAULT 'confirmed'
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings (user_id);
+    CREATE INDEX IF NOT EXISTS idx_bookings_event_id ON bookings (event_id);
   `);
 }
