@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { isUniqueConstraintError } from '../db/sqlite-errors';
 import { AppError } from '../errors/AppError';
 import type { CreateUserInput, UserRecord, UserRole } from '../types/models';
 
@@ -9,14 +10,6 @@ interface UserRow {
   password_hash: string;
   role: UserRole;
   created_at: string;
-}
-
-function isUniqueConstraintError(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) {
-    return false;
-  }
-  const code = (err as { code?: string }).code;
-  return code === 'SQLITE_CONSTRAINT_UNIQUE' || code === 'SQLITE_CONSTRAINT';
 }
 
 function mapRowToUser(row: UserRow): UserRecord {

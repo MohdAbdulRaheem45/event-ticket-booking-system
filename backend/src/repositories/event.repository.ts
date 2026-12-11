@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { isUniqueConstraintError } from '../db/sqlite-errors';
 import { AppError } from '../errors/AppError';
 import type {
   CreateEventInput,
@@ -18,14 +19,6 @@ interface EventRow {
   seats_available: number;
   created_at: string;
   updated_at: string;
-}
-
-function isUniqueConstraintError(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) {
-    return false;
-  }
-  const code = (err as { code?: string }).code;
-  return code === 'SQLITE_CONSTRAINT_UNIQUE' || code === 'SQLITE_CONSTRAINT';
 }
 
 function escapeLikePattern(value: string): string {
