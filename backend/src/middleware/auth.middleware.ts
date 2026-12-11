@@ -4,6 +4,7 @@ import type { AuthService } from '../services/auth.service';
 
 export interface AuthMiddleware {
   authenticate: RequestHandler;
+  requireAdmin: RequestHandler;
 }
 
 export function createAuthMiddleware(authService: AuthService): AuthMiddleware {
@@ -28,5 +29,19 @@ export function createAuthMiddleware(authService: AuthService): AuthMiddleware {
     }
   };
 
-  return { authenticate };
+  const requireAdmin: RequestHandler = (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      next(new AppError('Authentication required', 401, 'AUTH_REQUIRED'));
+      return;
+    }
+
+    if (req.user.role !== 'admin') {
+      next(new AppError('Admin privileges are required for this action', 403, 'FORBIDDEN'));
+      return;
+    }
+
+    next();
+  };
+
+  return { authenticate, requireAdmin };
 }
