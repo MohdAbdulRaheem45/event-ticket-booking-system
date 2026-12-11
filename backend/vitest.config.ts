@@ -9,7 +9,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary'],
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/types/**/*.ts']
+      exclude: ['src/server.ts', 'src/db/seed-cli.ts', 'src/types/**/*.ts']
     }
   }
 });
