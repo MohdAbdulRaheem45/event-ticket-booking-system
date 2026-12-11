@@ -172,7 +172,7 @@ describe('AdminDashboardPage, EventFormModal, and AddSeatsModal', () => {
     await waitFor(() => {
       expect(eventsApi.addSeats).toHaveBeenCalledWith('admin-jwt', 1, 50);
     });
-    expect(screen.getByText('90')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('90')).toBeInTheDocument();
 
     // Delete
     await user.click(screen.getByRole('button', { name: /^delete$/i }));
