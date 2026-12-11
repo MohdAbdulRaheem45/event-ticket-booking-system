@@ -94,6 +94,47 @@ describe('createAuthMiddleware', () => {
   });
 });
 
+describe('requireAdmin', () => {
+  const mockAuthService = { verifyToken: vi.fn() } as unknown as AuthService;
+
+  it('passes 401 AUTH_REQUIRED when req.user is missing', () => {
+    const { requireAdmin } = createAuthMiddleware(mockAuthService);
+    const req = {} as Request;
+    const next = vi.fn() as unknown as NextFunction;
+
+    requireAdmin(req, {} as Response, next);
+
+    const err = vi.mocked(next).mock.calls[0][0] as unknown as AppError;
+    expect(err).toBeInstanceOf(AppError);
+    expect(err.statusCode).toBe(401);
+    expect(err.code).toBe('AUTH_REQUIRED');
+  });
+
+  it('passes 403 FORBIDDEN when req.user.role is not admin', () => {
+    const { requireAdmin } = createAuthMiddleware(mockAuthService);
+    const req = { user: { sub: 2, email: 'user@example.com', role: 'user' } } as Request;
+    const next = vi.fn() as unknown as NextFunction;
+
+    requireAdmin(req, {} as Response, next);
+
+    const err = vi.mocked(next).mock.calls[0][0] as unknown as AppError;
+    expect(err).toBeInstanceOf(AppError);
+    expect(err.statusCode).toBe(403);
+    expect(err.code).toBe('FORBIDDEN');
+  });
+
+  it('calls next() with no error when req.user.role is admin', () => {
+    const { requireAdmin } = createAuthMiddleware(mockAuthService);
+    const req = { user: { sub: 1, email: 'admin@stagepass.dev', role: 'admin' } } as Request;
+    const next = vi.fn() as unknown as NextFunction;
+
+    requireAdmin(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(next).mock.calls[0]).toEqual([]);
+  });
+});
+
 describe('errorMiddleware', () => {
   it('formats AppError using its statusCode, message, and machine code', () => {
     const res = createMockResponse();
