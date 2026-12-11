@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import type { BookingService } from '../services/booking.service';
-import { parsePositiveIntId } from '../utils/event.validators';
+import { parsePositiveIntId } from '../utils/common.validators';
 
 export class BookingController {
   private readonly bookingService: BookingService;

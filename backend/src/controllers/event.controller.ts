@@ -1,10 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { EventService } from '../services/event.service';
-import {
-  parseIncludePast,
-  parsePositiveIntId,
-  validateSearchQuery
-} from '../utils/event.validators';
+import { parsePositiveIntId } from '../utils/common.validators';
+import { parseIncludePast, validateSearchQuery } from '../utils/event.validators';
 
 export class EventController {
   private readonly eventService: EventService;
