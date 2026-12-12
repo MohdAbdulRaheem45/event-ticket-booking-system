@@ -198,4 +198,4 @@ Full breakdown available in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 - **AI Tool Used:** Gemini AI Assistant
 - **Usage:** Used for scaffolding boilerplate, writing Red-Green-Refactor unit/integration/component tests, implementing Express + SQLite backend endpoints and React + Tailwind UI components, debugging test and build issues, and drafting documentation.
-- **Session Transcript:** See [prompts/session-transcript.md](prompts/session-transcript.md).
+- **Session Transcript:** See [prompts/project-guidance.jsonl](prompts/project-guidance.jsonl).
